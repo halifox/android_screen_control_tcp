@@ -10,6 +10,7 @@ import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.blankj.utilcode.util.ScreenUtils;
+import com.example.sr.tool.MediaEncoder;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;

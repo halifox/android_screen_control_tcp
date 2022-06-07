@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.media.MediaCodec;
 import android.media.MediaFormat;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.Surface;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
@@ -15,76 +14,72 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.ByteBuffer;
-import java.util.Timer;
-import java.util.TimerTask;
 
-public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
+public class PlayerActivity extends Activity {
 
-    private SurfaceView surfaceview_play;
+    private BufferedInputStream dataInputStream;
     private MediaCodec decoder;
     private int TIME_INTERNAL = 1000;
     private int mCount = 0;
+    private boolean isStart = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_player);
-        surfaceview_play = ((SurfaceView) findViewById(R.id.surfaceview_play));
-        surfaceview_play.getHolder().addCallback(this);
-    }
-
-    private Timer timer = new Timer();
-    private long timer_size;
-    private BufferedInputStream dataInputStream;
-    private boolean isStart = true;
-
-    @Override
-    public void surfaceCreated(SurfaceHolder holder) {
-        initMediaDecoder(holder.getSurface());
-        new Thread(() -> {
-            try {
-                ServerSocket serverSocket = new ServerSocket(6111);
-                Socket clientSocket = serverSocket.accept();
-                timer.schedule(new TimerTask() {
-                    @Override
-                    public void run() {
-                        Log.e("---", "接收速度:" + (timer_size / 1024) + "kb/s");
-                        timer_size = 0;
-                    }
-                }, 0, 1000);
-                dataInputStream = new BufferedInputStream(clientSocket.getInputStream());
-                while (isStart) {
-                    int readsize = dataInputStream.available();
-                    int ret = 0;
-                    if (readsize < 4) {
-                        try {
-                            Thread.sleep(10);
-                        } catch (InterruptedException e) {
-                            e.printStackTrace();
+        SurfaceView surfaceview_play = ((SurfaceView) findViewById(R.id.surfaceview_play));
+        surfaceview_play.getHolder().addCallback(new SurfaceHolder.Callback() {
+            @Override
+            public void surfaceCreated(SurfaceHolder holder) {
+                initMediaDecoder(holder.getSurface());
+                new Thread(() -> {
+                    try {
+                        ServerSocket serverSocket = new ServerSocket(6111);
+                        Socket clientSocket = serverSocket.accept();
+                        dataInputStream = new BufferedInputStream(clientSocket.getInputStream());
+                        while (isStart) {
+                            int readsize = dataInputStream.available();
+                            int ret = 0;
+                            if (readsize < 4) {
+                                try {
+                                    Thread.sleep(10);
+                                } catch (InterruptedException e) {
+                                    e.printStackTrace();
+                                }
+                                continue;
+                            }
+                            byte[] tmpArray = new byte[4];
+                            do {
+                                ret += dataInputStream.read(tmpArray, ret, 4 - ret);
+                            } while (ret < 4);
+                            paseTeacherMessage(tmpArray);
                         }
-                        continue;
+                        if (dataInputStream != null)
+                            dataInputStream.close();
+                        if (clientSocket != null)
+                            clientSocket.close();
+                        if (serverSocket != null)
+                            serverSocket.close();
+                    } catch (IOException e) {
+                        e.printStackTrace();
                     }
-                    byte[] tmpArray = new byte[4];
-                    do {
-                        ret += dataInputStream.read(tmpArray, ret, 4 - ret);
-                    } while (ret < 4);
-                    paseTeacherMessage(tmpArray);
-                }
-                if (dataInputStream != null)
-                    dataInputStream.close();
-                if (clientSocket != null)
-                    clientSocket.close();
-                if (serverSocket != null)
-                    serverSocket.close();
-            } catch (IOException e) {
-                e.printStackTrace();
+                }).start();
             }
-        }).start();
+
+            @Override
+            public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
+            }
+
+            @Override
+            public void surfaceDestroyed(SurfaceHolder holder) {
+            }
+
+        });
     }
+
 
     private void paseTeacherMessage(byte[] data) {
         int size = bytesToInt(data, 0);//帧大小
-        timer_size += size;
         byte[] tmpArray = new byte[size];
         int ret = 0;
         try {
@@ -97,6 +92,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         } catch (IOException e) {
             e.printStackTrace();
         } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 
@@ -107,16 +103,6 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 | ((ary[offset + 2] << 16) & 0xFF0000)
                 | ((ary[offset + 3] << 24) & 0xFF000000));
         return value;
-    }
-
-    @Override
-    public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
-
-    }
-
-    @Override
-    public void surfaceDestroyed(SurfaceHolder holder) {
-
     }
 
 

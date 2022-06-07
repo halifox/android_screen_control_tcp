@@ -1,4 +1,4 @@
-package com.example.sr;
+package com.example.sr.tool;
 
 import android.graphics.Bitmap;
 import android.graphics.SurfaceTexture;
@@ -96,12 +96,14 @@ public class EGLRender implements SurfaceTexture.OnFrameAvailableListener {
             handler.obtainMessage(HANDLER_PHOTO_CALLBACK, bitmap).sendToTarget();
         }
     }
+
     public void setCallBack(onFrameCallBack callBack) {
         this.callBack = callBack;
     }
 
     public interface onFrameCallBack {
         void onUpdate();
+
         void onCutScreen(Bitmap bitmap);
     }
 
@@ -344,9 +346,11 @@ public class EGLRender implements SurfaceTexture.OnFrameAvailableListener {
         buffer.clear();
         singleThreadExecutor.execute(new CutScreeenThread(modelData));
     }
-    public void cutScreen(){
-        hasCutScreen=true;
+
+    public void cutScreen() {
+        hasCutScreen = true;
     }
+
     public void stop() {
         start = false;
     }

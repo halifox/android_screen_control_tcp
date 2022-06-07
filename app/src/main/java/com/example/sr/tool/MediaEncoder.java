@@ -1,4 +1,4 @@
-package com.example.sr;
+package com.example.sr.tool;
 
 import android.graphics.Bitmap;
 import android.hardware.display.DisplayManager;

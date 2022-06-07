@@ -1,4 +1,4 @@
-package com.example.sr;
+package com.example.sr.tool;
 
 import android.opengl.GLES11Ext;
 import android.opengl.GLES20;
@@ -9,23 +9,23 @@ import java.nio.FloatBuffer;
 /**
  * Created by guoheng on 2016/8/31.
  */
-public  class STextureRender {
+public class STextureRender {
     private static final int FLOAT_SIZE_BYTES = 4;
     private static final String TAG = "STextureRendering";
 
 
     private static final float FULL_RECTANGLE_COORDS[] = {
-            -1.0f, -1.0f,1.0f,   // 0 bottom left
-            1.0f, -1.0f,1.0f,   // 1 bottom right
-            -1.0f,  1.0f,1.0f,   // 2 top left
-            1.0f,  1.0f,1.0f   // 3 top right
+            -1.0f, -1.0f, 1.0f,   // 0 bottom left
+            1.0f, -1.0f, 1.0f,   // 1 bottom right
+            -1.0f, 1.0f, 1.0f,   // 2 top left
+            1.0f, 1.0f, 1.0f   // 3 top right
     };
 
     private static final float FULL_RECTANGLE_TEX_COORDS[] = {
-            0.0f, 1.0f, 1f,1.0f,    // 0 bottom left
-            1.0f, 1.0f,1f,1.0f,     // 1 bottom right
-            0.0f, 0.0f, 1f,1.0f,    // 2 top left
-            1.0f, 0.0f ,1f,1.0f     // 3 top right
+            0.0f, 1.0f, 1f, 1.0f,    // 0 bottom left
+            1.0f, 1.0f, 1f, 1.0f,     // 1 bottom right
+            0.0f, 0.0f, 1f, 1.0f,    // 2 top left
+            1.0f, 0.0f, 1f, 1.0f     // 3 top right
     };
 
     private static final FloatBuffer FULL_RECTANGLE_BUF =
@@ -55,8 +55,6 @@ public  class STextureRender {
                     "}\n";
 
 
-
-
     private float[] mMVPMatrix = new float[16];
     private float[] mSTMatrix = new float[16];
 
@@ -82,7 +80,6 @@ public  class STextureRender {
     public int getTextureId() {
         return mTextureID;
     }
-
 
 
     /**
@@ -112,6 +109,7 @@ public  class STextureRender {
 //        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T,
 //                GLES20.GL_CLAMP_TO_EDGE);
     }
+
     /**
      * create external texture
      *
@@ -121,15 +119,11 @@ public  class STextureRender {
         int[] tex = new int[1];
         GLES20.glGenTextures(1, tex, 0);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES,tex[0]);
-        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
-                GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
-        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
-                GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
-        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
-                GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_NEAREST);
-        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
-                GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_NEAREST);
+        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, tex[0]);
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_NEAREST);
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_NEAREST);
         return tex[0];
     }
 
@@ -144,15 +138,13 @@ public  class STextureRender {
         GLES20.glEnableVertexAttribArray(maPositionHandle);
 
         // Connect vertexBuffer to "aPosition".
-        GLES20.glVertexAttribPointer(maPositionHandle, 3,
-                GLES20.GL_FLOAT, false, 3*FLOAT_SIZE_BYTES, FULL_RECTANGLE_BUF);
+        GLES20.glVertexAttribPointer(maPositionHandle, 3, GLES20.GL_FLOAT, false, 3 * FLOAT_SIZE_BYTES, FULL_RECTANGLE_BUF);
 
         // Enable the "aTextureCoord" vertex attribute.
         GLES20.glEnableVertexAttribArray(maTextureHandle);
 
         // Connect texBuffer to "aTextureCoord".
-        GLES20.glVertexAttribPointer(maTextureHandle, 4,
-                GLES20.GL_FLOAT, false, 4*FLOAT_SIZE_BYTES, FULL_RECTANGLE_TEX_BUF);
+        GLES20.glVertexAttribPointer(maTextureHandle, 4, GLES20.GL_FLOAT, false, 4 * FLOAT_SIZE_BYTES, FULL_RECTANGLE_TEX_BUF);
 
         Matrix.setIdentityM(mMVPMatrix, 0);
         GLES20.glUniformMatrix4fv(muMVPMatrixHandle, 1, false, mMVPMatrix, 0);
