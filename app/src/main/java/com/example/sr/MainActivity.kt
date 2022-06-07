@@ -1,64 +1,51 @@
-package com.example.sr;
+package com.example.sr
 
-import android.Manifest;
-import android.app.Activity;
-import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.media.projection.MediaProjection;
-import android.media.projection.MediaProjectionManager;
-import android.os.Build;
-import android.os.Bundle;
-import android.widget.Toast;
+import android.Manifest
+import android.content.Intent
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.getSystemService
 
-import androidx.annotation.NonNull;
-import androidx.core.app.ActivityCompat;
+class MainActivity : AppCompatActivity() {
 
+    private val mediaProjectionManager by lazy { getSystemService<MediaProjectionManager>() }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        findViewById<View>(R.id.button_tcp_preview).setOnClickListener {
+            startActivity(Intent(this@MainActivity, PlayerActivity::class.java))
+        }
+        findViewById<View>(R.id.button_tcp_send).setOnClickListener {
+            startActivity(Intent(this@MainActivity, TcpSendActivity::class.java))
+        }
 
-public class MainActivity extends Activity {
-    private final int REQUEST_CODE = 0x11;
-    private final int PERMISSION_CODE = 0x12;
-
-
-    private MediaProjectionManager mediaProjectionManager;
-    public static MediaProjection mediaProjection;
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-        findViewById(R.id.button_tcp_preview).setOnClickListener(v -> startActivity(new Intent(MainActivity.this, PlayerActivity.class)));
-        findViewById(R.id.button_tcp_send).setOnClickListener(v -> startActivity(new Intent(MainActivity.this, TcpSendActivity.class)));
+        //储存权限
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, PERMISSION_CODE);
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            mediaProjectionManager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
-            startActivityForResult(mediaProjectionManager.createScreenCaptureIntent(), REQUEST_CODE);
+            registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+                //
+            }.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
         }
-    }
 
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_CODE && resultCode == Activity.RESULT_OK) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                mediaProjection = mediaProjectionManager.getMediaProjection(resultCode, data);
-            }
-        } else {
-            Toast.makeText(this, "无法录制屏幕", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == PERMISSION_CODE) {
-            if (grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    mediaProjectionManager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
-                    startActivityForResult(mediaProjectionManager.createScreenCaptureIntent(), REQUEST_CODE);
+        //录屏权限
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                if (it.resultCode == RESULT_OK) {
+                    mediaProjection = mediaProjectionManager?.getMediaProjection(it.resultCode, it.data!!)
+                } else {
+                    Toast.makeText(this, "无法录制屏幕", Toast.LENGTH_SHORT).show()
                 }
-            }
+            }.launch(mediaProjectionManager?.createScreenCaptureIntent())
         }
+    }
+
+    companion object {
+        @JvmField
+        var mediaProjection: MediaProjection? = null
     }
 }
