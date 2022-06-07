@@ -2,8 +2,12 @@ package com.example.sr
 
 import android.graphics.Bitmap
 import android.hardware.display.DisplayManager
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.getSystemService
 import com.blankj.utilcode.util.ScreenUtils
@@ -25,9 +29,33 @@ class TcpSendActivity : AppCompatActivity() {
 
     private val mainScope = MainScope()
 
+    private val mediaProjectionManager by lazy { getSystemService<MediaProjectionManager>() }
+    private val displayManager by lazy { getSystemService<DisplayManager>() }
+
+    private var mediaProjection: MediaProjection? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tcp_send)
+        //申请录屏权限
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                if (it.resultCode == RESULT_OK) {
+                    mediaProjection = mediaProjectionManager?.getMediaProjection(it.resultCode, it.data!!)
+                    encoder = MediaEncoder(mediaProjection, 1080, 1920, ScreenUtils.getScreenDensityDpi())
+                    startPush()
+                } else {
+                    Toast.makeText(this, "无法录制屏幕", Toast.LENGTH_SHORT).show()
+                }
+            }.launch(mediaProjectionManager?.createScreenCaptureIntent())
+        } else {
+            encoder = MediaEncoder(displayManager, ScreenUtils.getScreenWidth(), ScreenUtils.getScreenHeight(), ScreenUtils.getScreenDensityDpi())
+            startPush()
+        }
+
+    }
+
+    private fun startPush() {
         mainScope.launch(Dispatchers.IO) {
             runCatching {
                 val socket = Socket("192.168.137.19", 6111)
@@ -48,17 +76,8 @@ class TcpSendActivity : AppCompatActivity() {
      * 连接成功后开始录屏
      */
     private fun startRecording() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            val mediaProjection = MainActivity.mediaProjection
-            encoder = MediaEncoder(mediaProjection, 1080, 1920, ScreenUtils.getScreenDensityDpi())
-                    .setVideoBit(BIT)
-                    .setVideoFPS(FPS)
-        } else {
-            val displayManager = getSystemService<DisplayManager>()
-            encoder = MediaEncoder(displayManager, ScreenUtils.getScreenWidth(), ScreenUtils.getScreenHeight(), ScreenUtils.getScreenDensityDpi())
-                    .setVideoBit(BIT)
-                    .setVideoFPS(FPS)
-        }
+        encoder.setVideoBit(BIT)
+        encoder.setVideoFPS(FPS)
         encoder.setOnScreenCallBack(object : OnScreenCallBack {
             override fun onScreenInfo(data: ByteArray) {
                 val content = ByteArray(data.size + 4)
@@ -75,6 +94,7 @@ class TcpSendActivity : AppCompatActivity() {
             override fun onCutScreen(bitmap: Bitmap) {}
         })
         encoder.start()
+        Toast.makeText(this, "开始录制屏幕", Toast.LENGTH_SHORT).show()
     }
 
     override fun onDestroy() {
