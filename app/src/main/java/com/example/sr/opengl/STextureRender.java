@@ -1,4 +1,4 @@
-package com.example.sr.tool;
+package com.example.sr.opengl;
 
 import android.opengl.GLES11Ext;
 import android.opengl.GLES20;

@@ -14,7 +14,7 @@ import java.io.IOException
 import java.net.ServerSocket
 
 class PlayerActivity : Activity() {
-    private lateinit var dataInputStream: BufferedInputStream
+    private lateinit var inputStream: BufferedInputStream
     private lateinit var decoder: MediaCodec
     private val TIME_INTERNAL = 1000
     private var mCount = 0
@@ -30,9 +30,9 @@ class PlayerActivity : Activity() {
                     try {
                         val serverSocket = ServerSocket(6111)
                         val clientSocket = serverSocket.accept()
-                        dataInputStream = BufferedInputStream(clientSocket.getInputStream())
+                        inputStream = BufferedInputStream(clientSocket.getInputStream())
                         while (isStart) {
-                            val readsize = dataInputStream.available()
+                            val readsize = inputStream.available()
                             var ret = 0
                             if (readsize < 4) {
                                 delay(10)
@@ -40,11 +40,11 @@ class PlayerActivity : Activity() {
                             }
                             val tmpArray = ByteArray(4)
                             do {
-                                ret += dataInputStream.read(tmpArray, ret, 4 - ret)
+                                ret += inputStream.read(tmpArray, ret, 4 - ret)
                             } while (ret < 4)
                             paseTeacherMessage(tmpArray)
                         }
-                        dataInputStream.close()
+                        inputStream.close()
                     } catch (e: IOException) {
                         e.printStackTrace()
                     }
@@ -62,7 +62,7 @@ class PlayerActivity : Activity() {
         var ret = 0
         try {
             do {
-                ret += dataInputStream.read(tmpArray, ret, size - ret)
+                ret += inputStream.read(tmpArray, ret, size - ret)
             } while (ret < size)
             onFrame(tmpArray)
         } catch (e: FileNotFoundException) {

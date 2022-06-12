@@ -2,13 +2,11 @@ package com.example.sr
 
 import android.Manifest
 import android.content.Intent
-import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.getSystemService
 
 class MainActivity : AppCompatActivity() {
 
