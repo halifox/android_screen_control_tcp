@@ -1,9 +1,12 @@
 package com.example.sr
 
+import android.app.Activity
+import android.content.Intent
 import android.graphics.Bitmap
 import android.hardware.display.DisplayManager
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -15,6 +18,7 @@ import kotlinx.coroutines.*
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.net.Socket
+
 ///被控制端
 class SlaveActivity : AppCompatActivity() {
     private var isRuning = false
@@ -33,6 +37,11 @@ class SlaveActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tcp_send)
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (it.resultCode == Activity.RESULT_OK) {
+
+            }
+        }.launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         //申请录屏权限
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (it.resultCode == RESULT_OK) {

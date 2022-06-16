@@ -28,11 +28,6 @@ class MainActivity : AppCompatActivity() {
             }
         }.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
         //无障碍权限
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            if (it.resultCode == Activity.RESULT_OK) {
-
-            }
-        }.launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
 
     }
 }
