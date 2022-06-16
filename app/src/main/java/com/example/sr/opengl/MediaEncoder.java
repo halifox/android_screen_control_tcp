@@ -190,9 +190,9 @@ public class MediaEncoder extends Thread {
             Log.d(TAG, "info.size == 0, drop it.");
             encodeData = null;
         } else {
-            Log.d(TAG, "got buffer, info: size=" + mBufferInfo.size
-                    + ", presentationTimeUs=" + mBufferInfo.presentationTimeUs
-                    + ", offset=" + mBufferInfo.offset);
+//            Log.d(TAG, "got buffer, info: size=" + mBufferInfo.size
+//                    + ", presentationTimeUs=" + mBufferInfo.presentationTimeUs
+//                    + ", offset=" + mBufferInfo.offset);
         }
         if (encodeData != null) {
             encodeData.position(mBufferInfo.offset);
@@ -210,7 +210,7 @@ public class MediaEncoder extends Thread {
                 encodeData.get(bytes, 0, mBufferInfo.size);
             }
             onScreenCallBack.onScreenInfo(bytes);
-            Log.e("---", "send:" + mBufferInfo.size + "\tflag:" + mBufferInfo.flags);
+//            Log.e("---", "send:" + mBufferInfo.size + "\tflag:" + mBufferInfo.flags);
         }
     }
 

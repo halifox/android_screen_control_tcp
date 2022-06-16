@@ -3,7 +3,6 @@ package com.example.sr
 import android.graphics.Bitmap
 import android.hardware.display.DisplayManager
 import android.media.projection.MediaProjectionManager
-import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,28 +34,22 @@ class TcpSendActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tcp_send)
         //申请录屏权限
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-                if (it.resultCode == RESULT_OK) {
-                    val mediaProjection = mediaProjectionManager?.getMediaProjection(it.resultCode, it.data!!)
-                    encoder = MediaEncoder(mediaProjection, 1080, 1920, ScreenUtils.getScreenDensityDpi())
-                    startRecording()
-                    startPush()
-                } else {
-                    Toast.makeText(this, "无法录制屏幕", Toast.LENGTH_SHORT).show()
-                }
-            }.launch(mediaProjectionManager?.createScreenCaptureIntent())
-        } else {
-            encoder = MediaEncoder(displayManager, ScreenUtils.getScreenWidth(), ScreenUtils.getScreenHeight(), ScreenUtils.getScreenDensityDpi())
-            startRecording()
-            startPush()
-        }
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (it.resultCode == RESULT_OK) {
+                val mediaProjection = mediaProjectionManager?.getMediaProjection(it.resultCode, it.data!!)
+                encoder = MediaEncoder(mediaProjection, 1080, 1920, ScreenUtils.getScreenDensityDpi())
+                startRecording()
+                startPush()
+            } else {
+                Toast.makeText(this, "无法录制屏幕", Toast.LENGTH_SHORT).show()
+            }
+        }.launch(mediaProjectionManager?.createScreenCaptureIntent())
     }
 
     private fun startPush() {
         mainScope.launch(Dispatchers.IO) {
             runCatching {
-                val socket = Socket("192.168.137.19", 6111)
+                val socket = Socket("192.168.28.7", 6111)
                 inputStream = BufferedInputStream(socket.getInputStream())
                 outputStream = BufferedOutputStream(socket.getOutputStream())
                 isRuning = true
@@ -109,4 +102,7 @@ class TcpSendActivity : AppCompatActivity() {
         byteSrc[0] = (value and 0x000000FF).toByte()
         return byteSrc
     }
+//        val mAccessibilityManager = getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+//        val accessibilityServices = mAccessibilityManager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_GENERIC)
+//        Log.e("TAG", "accessibilityServices:${accessibilityServices.map { it.id }} ")
 }
