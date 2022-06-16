@@ -4,9 +4,7 @@ import android.graphics.Bitmap
 import android.hardware.display.DisplayManager
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
-import android.os.Parcel
 import android.util.Log
-import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -18,7 +16,6 @@ import kotlinx.coroutines.*
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.net.Socket
-import java.nio.charset.Charset
 
 
 ///被控制端
@@ -64,39 +61,6 @@ class SlaveActivity : AppCompatActivity() {
                 }
             }
         }
-        mainScope.launch(Dispatchers.IO) {
-            runCatching {
-                val socket = Socket("192.168.28.7", 6112)
-                val inputStream = BufferedInputStream(socket.getInputStream())
-                val outputStream = BufferedOutputStream(socket.getOutputStream())
-                isRuning = true
-                while (isRuning) {
-                    val readCount = inputStream.available()
-                    if (readCount < 4) {
-                        delay(10)
-                        continue
-                    }
-                    val headerData = ByteArray(4)
-                    var ret = 0
-                    do {
-                        ret += inputStream.read(headerData, ret, 4 - ret)
-                    } while (ret < 4)
-                    paseTeacherMessage(inputStream, headerData, onFrame)
-                }
-                inputStream.close()
-            }
-        }
-
-    }
-
-
-    val onFrame = { data: ByteArray ->
-        Log.e("TAG", "onFrame1: ${data.toString(Charset.defaultCharset())}")
-        val parcel = Parcel.obtain()
-        parcel.unmarshall(data, 0, data.size)
-        parcel.setDataPosition(0)
-        val event = MotionEvent.CREATOR.createFromParcel(parcel)
-        Unit
     }
 
 

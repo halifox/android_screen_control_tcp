@@ -4,10 +4,10 @@ import android.annotation.SuppressLint
 import android.media.MediaCodec
 import android.media.MediaFormat
 import android.os.Bundle
-import android.os.Parcel
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import kotlinx.coroutines.*
 import java.io.BufferedInputStream
@@ -74,10 +74,7 @@ class MasterActivity : AppCompatActivity() {
                 surfaceView.setOnTouchListener { _, event: MotionEvent ->
                     mainScope.launch(Dispatchers.IO) {
                         runCatching {
-                            val parcel = Parcel.obtain()
-                            event.writeToParcel(parcel, 0)
-                            val data = parcel.marshall()
-                            parcel.recycle()
+                            val data = MotionEventModel.form(event)
                             val content = generateFrame(data)
                             outputStream.write(content, 0, content.size)
                             outputStream.flush()
