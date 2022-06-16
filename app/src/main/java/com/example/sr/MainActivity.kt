@@ -14,11 +14,11 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        findViewById<View>(R.id.button_tcp_preview).setOnClickListener {
-            startActivity(Intent(this@MainActivity, PlayerActivity::class.java))
+        findViewById<View>(R.id.button_tcp_master).setOnClickListener {
+            startActivity(Intent(this@MainActivity, MasterActivity::class.java))
         }
-        findViewById<View>(R.id.button_tcp_send).setOnClickListener {
-            startActivity(Intent(this@MainActivity, TcpSendActivity::class.java))
+        findViewById<View>(R.id.button_tcp_slave).setOnClickListener {
+            startActivity(Intent(this@MainActivity, SlaveActivity::class.java))
         }
 
         //储存权限

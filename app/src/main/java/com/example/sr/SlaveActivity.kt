@@ -15,8 +15,8 @@ import kotlinx.coroutines.*
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.net.Socket
-
-class TcpSendActivity : AppCompatActivity() {
+///被控制端
+class SlaveActivity : AppCompatActivity() {
     private var isRuning = false
     private val BIT = 3000000
     private val FPS = 8 //FPS

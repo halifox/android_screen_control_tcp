@@ -1,19 +1,20 @@
 package com.example.sr
 
-import android.app.Activity
 import android.media.MediaCodec
 import android.media.MediaFormat
 import android.os.Bundle
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import androidx.appcompat.app.AppCompatActivity
 import kotlinx.coroutines.*
 import java.io.BufferedInputStream
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.net.ServerSocket
 
-class PlayerActivity : Activity() {
+///控制端
+class MasterActivity : AppCompatActivity() {
     private lateinit var inputStream: BufferedInputStream
     private lateinit var decoder: MediaCodec
     private val TIME_INTERNAL = 1000
