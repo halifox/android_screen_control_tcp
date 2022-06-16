@@ -1,12 +1,12 @@
 package com.example.sr
 
-import android.app.Activity
-import android.content.Intent
 import android.graphics.Bitmap
 import android.hardware.display.DisplayManager
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
-import android.provider.Settings
+import android.os.Parcel
+import android.util.Log
+import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -18,6 +18,8 @@ import kotlinx.coroutines.*
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.net.Socket
+import java.nio.charset.Charset
+
 
 ///被控制端
 class SlaveActivity : AppCompatActivity() {
@@ -26,7 +28,6 @@ class SlaveActivity : AppCompatActivity() {
     private val FPS = 8 //FPS
 
     private lateinit var encoder: MediaEncoder
-    private var inputStream: BufferedInputStream? = null
     private var outputStream: BufferedOutputStream? = null
 
     private val mainScope = MainScope()
@@ -37,11 +38,6 @@ class SlaveActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tcp_send)
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            if (it.resultCode == Activity.RESULT_OK) {
-
-            }
-        }.launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         //申请录屏权限
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (it.resultCode == RESULT_OK) {
@@ -59,15 +55,48 @@ class SlaveActivity : AppCompatActivity() {
         mainScope.launch(Dispatchers.IO) {
             runCatching {
                 val socket = Socket("192.168.28.7", 6111)
-                inputStream = BufferedInputStream(socket.getInputStream())
+                val inputStream = BufferedInputStream(socket.getInputStream())
                 outputStream = BufferedOutputStream(socket.getOutputStream())
                 isRuning = true
                 while (isRuning) {
-                    val readSize = inputStream?.available() ?: 0
+                    val readSize = inputStream.available() ?: 0
                     if (readSize < 4) delay(10)
                 }
             }
         }
+        mainScope.launch(Dispatchers.IO) {
+            runCatching {
+                val socket = Socket("192.168.28.7", 6112)
+                val inputStream = BufferedInputStream(socket.getInputStream())
+                val outputStream = BufferedOutputStream(socket.getOutputStream())
+                isRuning = true
+                while (isRuning) {
+                    val readCount = inputStream.available()
+                    if (readCount < 4) {
+                        delay(10)
+                        continue
+                    }
+                    val headerData = ByteArray(4)
+                    var ret = 0
+                    do {
+                        ret += inputStream.read(headerData, ret, 4 - ret)
+                    } while (ret < 4)
+                    paseTeacherMessage(inputStream, headerData, onFrame)
+                }
+                inputStream.close()
+            }
+        }
+
+    }
+
+
+    val onFrame = { data: ByteArray ->
+        Log.e("TAG", "onFrame1: ${data.toString(Charset.defaultCharset())}")
+        val parcel = Parcel.obtain()
+        parcel.unmarshall(data, 0, data.size)
+        parcel.setDataPosition(0)
+        val event = MotionEvent.CREATOR.createFromParcel(parcel)
+        Unit
     }
 
 
@@ -80,10 +109,8 @@ class SlaveActivity : AppCompatActivity() {
             setVideoFPS(FPS)
             setOnScreenCallBack(object : OnScreenCallBack {
                 override fun onScreenInfo(data: ByteArray) {
-                    val content = ByteArray(data.size + 4)
-                    System.arraycopy(intToBytes(data.size), 0, content, 0, 4)
-                    System.arraycopy(data, 0, content, 4, data.size)
                     runCatching {
+                        val content = generateFrame(data)
                         outputStream?.write(content, 0, content.size)
                         outputStream?.flush()
                     }.onFailure {
@@ -103,14 +130,7 @@ class SlaveActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    fun intToBytes(value: Int): ByteArray {
-        val byteSrc = ByteArray(4)
-        byteSrc[3] = (value and -0x1000000 shr 24).toByte()
-        byteSrc[2] = (value and 0x00FF0000 shr 16).toByte()
-        byteSrc[1] = (value and 0x0000FF00 shr 8).toByte()
-        byteSrc[0] = (value and 0x000000FF).toByte()
-        return byteSrc
-    }
+
 //        val mAccessibilityManager = getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
 //        val accessibilityServices = mAccessibilityManager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_GENERIC)
 //        Log.e("TAG", "accessibilityServices:${accessibilityServices.map { it.id }} ")
