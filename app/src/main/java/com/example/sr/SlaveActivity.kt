@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.hardware.display.DisplayManager
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
-import android.util.Log
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -12,7 +11,10 @@ import androidx.core.content.getSystemService
 import com.blankj.utilcode.util.ScreenUtils
 import com.example.sr.opengl.MediaEncoder
 import com.example.sr.opengl.MediaEncoder.OnScreenCallBack
-import kotlinx.coroutines.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.net.Socket
@@ -20,7 +22,6 @@ import java.net.Socket
 
 ///被控制端
 class SlaveActivity : AppCompatActivity() {
-    private var isRuning = false
     private val BIT = 3000000
     private val FPS = 8 //FPS
 
@@ -54,11 +55,6 @@ class SlaveActivity : AppCompatActivity() {
                 val socket = Socket("192.168.28.7", 6111)
                 val inputStream = BufferedInputStream(socket.getInputStream())
                 outputStream = BufferedOutputStream(socket.getOutputStream())
-                isRuning = true
-                while (isRuning) {
-                    val readSize = inputStream.available() ?: 0
-                    if (readSize < 4) delay(10)
-                }
             }
         }
     }
@@ -73,13 +69,7 @@ class SlaveActivity : AppCompatActivity() {
             setVideoFPS(FPS)
             setOnScreenCallBack(object : OnScreenCallBack {
                 override fun onScreenInfo(data: ByteArray) {
-                    runCatching {
-                        val content = generateFrame(data)
-                        outputStream?.write(content, 0, content.size)
-                        outputStream?.flush()
-                    }.onFailure {
-                        it.printStackTrace()
-                    }
+                    handlerOutputStream(mainScope, outputStream!!, data)
                 }
 
                 override fun onCutScreen(bitmap: Bitmap) {}
@@ -89,7 +79,6 @@ class SlaveActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         mainScope.cancel()
-        isRuning = false
         encoder.stopScreen() //关闭截屏
         super.onDestroy()
     }

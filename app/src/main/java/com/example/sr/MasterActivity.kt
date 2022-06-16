@@ -7,22 +7,21 @@ import android.os.Bundle
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
-import android.view.View
 import androidx.appcompat.app.AppCompatActivity
-import kotlinx.coroutines.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
-import java.io.IOException
 import java.net.ServerSocket
 
 
 ///控制端
 class MasterActivity : AppCompatActivity() {
-    private lateinit var inputStream: BufferedInputStream
     private lateinit var decoder: MediaCodec
     private val TIME_INTERNAL = 1000
     private var mCount = 0
-    private var isRuning = true
     private val mainScope = MainScope()
 
     @SuppressLint("ClickableViewAccessibility")
@@ -47,58 +46,36 @@ class MasterActivity : AppCompatActivity() {
             runCatching {
                 val serverSocket = ServerSocket(6111)
                 val socket = serverSocket.accept()
-                inputStream = BufferedInputStream(socket.getInputStream())
+                val inputStream = BufferedInputStream(socket.getInputStream())
                 val outputStream = BufferedOutputStream(socket.getOutputStream())
-                while (isRuning) {
-                    val readCount = inputStream.available()
-                    if (readCount < 4) {
-                        delay(10)
-                        continue
-                    }
-                    val headerData = ByteArray(4)
-                    var ret = 0
-                    do {
-                        ret += inputStream.read(headerData, ret, 4 - ret)
-                    } while (ret < 4)
-                    paseTeacherMessage(inputStream, headerData, onFrame)
-                }
-                inputStream.close()
+                handlerInputStream(mainScope, inputStream, onFrame)
             }
         }
 
         mainScope.launch(Dispatchers.IO) {
-            try {
+            runCatching {
                 val serverSocket = ServerSocket(6112)
-                val clientSocket = serverSocket.accept()
-                val outputStream = BufferedOutputStream(clientSocket.getOutputStream())
+                val socket = serverSocket.accept()
+                val inputStream = BufferedInputStream(socket.getInputStream())
+                val outputStream = BufferedOutputStream(socket.getOutputStream())
                 surfaceView.setOnTouchListener { _, event: MotionEvent ->
-                    mainScope.launch(Dispatchers.IO) {
-                        runCatching {
-                            val data = MotionEventModel.form(event)
-                            val content = generateFrame(data)
-                            outputStream.write(content, 0, content.size)
-                            outputStream.flush()
-                        }.onFailure {
-                            it.printStackTrace()
-                        }
-                    }
+                    val data = MotionEventModel.form(event)
+                    handlerOutputStream(mainScope, outputStream, data)
                     return@setOnTouchListener true
                 }
-            } catch (e: IOException) {
-                e.printStackTrace()
             }
         }
     }
 
 
-    val onFrame = { buf: ByteArray ->
+    private val onFrame: (ByteArray) -> Unit = {
         val inputBuffers = decoder.inputBuffers
         val inputBufferIndex = decoder.dequeueInputBuffer(0)
         if (inputBufferIndex >= 0) {
             val inputBuffer = inputBuffers[inputBufferIndex]
             inputBuffer.clear()
-            inputBuffer.put(buf, 0, buf.size)
-            decoder.queueInputBuffer(inputBufferIndex, 0, buf.size, (mCount * 1000000 / TIME_INTERNAL).toLong(), 0)
+            inputBuffer.put(it, 0, it.size)
+            decoder.queueInputBuffer(inputBufferIndex, 0, it.size, (mCount * 1000000 / TIME_INTERNAL).toLong(), 0)
             mCount++
         }
         val bufferInfo = MediaCodec.BufferInfo()
@@ -111,7 +88,6 @@ class MasterActivity : AppCompatActivity() {
 
 
     override fun onDestroy() {
-        isRuning = false
         mainScope.cancel()
         super.onDestroy()
     }

@@ -3,12 +3,13 @@ package com.example.sr
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
-import android.util.Log
 import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import kotlinx.coroutines.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.net.Socket
@@ -26,50 +27,43 @@ class GestureAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         var strokeBuilder = GestureDescription.Builder()
         var path = Path()
-        path.moveTo(300f, 300f)
-        path.lineTo(300f, 400f)
-        path.lineTo(400f, 400f)
-        path.lineTo(500f, 400f)
-        path.lineTo(500f, 500f)
-        path.lineTo(500f, 600f)
-        strokeBuilder.addStroke(GestureDescription.StrokeDescription(path, 0, 2000))
         dispatchGesture(strokeBuilder.build(), null, null)
-        return
         mainScope.launch(Dispatchers.IO) {
             runCatching {
                 val socket = Socket("192.168.28.7", 6112)
                 val inputStream = BufferedInputStream(socket.getInputStream())
                 val outputStream = BufferedOutputStream(socket.getOutputStream())
-                isRunning = true
-                while (isRunning) {
-                    val readCount = inputStream.available()
-                    if (readCount < 4) {
-                        delay(10)
-                        continue
-                    }
-                    val headerData = ByteArray(4)
-                    var ret = 0
-                    do {
-                        ret += inputStream.read(headerData, ret, 4 - ret)
-                    } while (ret < 4)
-                    paseTeacherMessage(inputStream, headerData) { data: ByteArray ->
-                        val model = MotionEventModel.to(data)
-                        if (model.action == MotionEvent.ACTION_DOWN) {
-                            path = Path()
-                            path.moveTo(model.x, model.y)
-                            strokeBuilder = GestureDescription.Builder()
-                        } else if (model.action == MotionEvent.ACTION_MOVE) {
-                            path.lineTo(model.x, model.y)
-                            path.moveTo(model.x, model.y)
-                        } else if (model.action == MotionEvent.ACTION_UP) {
-                            strokeBuilder.addStroke(GestureDescription.StrokeDescription(path, 0, 16))
-                            path.reset()
-                            dispatchGesture(strokeBuilder.build(), null, null)
-                        }
-                        Log.e("TAG", "onFrame1: ${model}")
-                        Unit
-                    }
+                handlerInputStream(mainScope, inputStream) {
+
                 }
+//                isRunning = true
+//                while (isRunning) {
+//                    val readCount = inputStream.available()
+//                    if (readCount < 4) {
+//                        delay(10)
+//                        continue
+//                    }
+//                    val headerData = ByteArray(4)
+//                    var ret = 0
+//                    do {
+//                        ret += inputStream.read(headerData, ret, 4 - ret)
+//                    } while (ret < 4)
+//                    paseTeacherMessage(inputStream, headerData) { data: ByteArray ->
+//                        val model = MotionEventModel.to(data)
+//                        if (model.action == MotionEvent.ACTION_DOWN) {
+//                            path = Path()
+//                            path.moveTo(model.x, model.y)
+//                            strokeBuilder = GestureDescription.Builder()
+//                        } else if (model.action == MotionEvent.ACTION_MOVE) {
+//                            path.lineTo(model.x, model.y)
+//                        } else if (model.action == MotionEvent.ACTION_UP) {
+//                            strokeBuilder.addStroke(GestureDescription.StrokeDescription(path, 0, 1000))
+//                            dispatchGesture(strokeBuilder.build(), null, null)
+//                        }
+//                        Log.e("TAG", "onFrame1: ${model}")
+//                        Unit
+//                    }
+//                }
                 inputStream.close()
             }
         }
