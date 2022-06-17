@@ -28,7 +28,7 @@ class MotionEventModel {
     }
 
     companion object {
-        fun form(event: MotionEvent): ByteArray {
+        fun toByteArray(event: MotionEvent): ByteArray {
             return MotionEventModel().apply {
                 downTime = event.downTime
                 eventTime = event.eventTime
@@ -53,10 +53,8 @@ class MotionEventModel {
             }
         }
 
-        fun to(data: ByteArray): MotionEventModel {
-            val s = data.decodeToString()
-            val model = Gson().fromJson(s, MotionEventModel::class.java)
-            return model
+        fun toMotionEventModel(data: ByteArray): MotionEventModel {
+            return Gson().fromJson(data.decodeToString(), MotionEventModel::class.java)
         }
     }
 }

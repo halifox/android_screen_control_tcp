@@ -19,6 +19,6 @@ package android.content;
 /**
  * {@hide}
  */
-oneway interface IOnPrimaryClipChangedListener {
-    void dispatchPrimaryClipChanged();
+interface IOnPrimaryClipChangedListener {
+    oneway void dispatchPrimaryClipChanged();
 }

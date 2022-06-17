@@ -33,9 +33,10 @@ class MasterActivity : AppCompatActivity() {
             override fun surfaceCreated(holder: SurfaceHolder) {
                 runCatching {
                     val mediaFormat = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, 1080, 1920)
-                    decoder = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
-                    decoder.configure(mediaFormat, holder.surface, null, 0)
-                    decoder.start()
+                    decoder = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC).apply {
+                        configure(mediaFormat, holder.surface, null, 0)
+                        start()
+                    }
                 }
             }
 
@@ -59,7 +60,7 @@ class MasterActivity : AppCompatActivity() {
                 val inputStream = BufferedInputStream(socket.getInputStream())
                 val outputStream = BufferedOutputStream(socket.getOutputStream())
                 surfaceView.setOnTouchListener { _, event: MotionEvent ->
-                    val data = MotionEventModel.form(event)
+                    val data = MotionEventModel.toByteArray(event)
                     handlerOutputStream(mainScope, outputStream, data)
                     return@setOnTouchListener true
                 }

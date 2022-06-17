@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.hardware.display.DisplayManager
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -11,6 +12,10 @@ import androidx.core.content.getSystemService
 import com.blankj.utilcode.util.ScreenUtils
 import com.example.sr.opengl.MediaEncoder
 import com.example.sr.opengl.MediaEncoder.OnScreenCallBack
+import com.genymobile.scrcpy.Controller
+import com.genymobile.scrcpy.Device
+import com.genymobile.scrcpy.Options
+import com.genymobile.scrcpy.Position
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -25,8 +30,7 @@ class SlaveActivity : AppCompatActivity() {
     private val BIT = 3000000
     private val FPS = 8 //FPS
 
-    private lateinit var encoder: MediaEncoder
-    private var outputStream: BufferedOutputStream? = null
+    private var encoder: MediaEncoder? = null
 
     private val mainScope = MainScope()
 
@@ -41,7 +45,6 @@ class SlaveActivity : AppCompatActivity() {
             if (it.resultCode == RESULT_OK) {
                 val mediaProjection = mediaProjectionManager?.getMediaProjection(it.resultCode, it.data!!)
                 encoder = MediaEncoder(mediaProjection, 1080, 1920, ScreenUtils.getScreenDensityDpi())
-                startRecording()
                 startPush()
             } else {
                 Toast.makeText(this, "无法录制屏幕", Toast.LENGTH_SHORT).show()
@@ -54,39 +57,44 @@ class SlaveActivity : AppCompatActivity() {
             runCatching {
                 val socket = Socket("192.168.31.166", 6111)
                 val inputStream = BufferedInputStream(socket.getInputStream())
-                outputStream = BufferedOutputStream(socket.getOutputStream())
+                val outputStream = BufferedOutputStream(socket.getOutputStream())
+                encoder?.apply {
+                    setVideoBit(BIT)
+                    setVideoFPS(FPS)
+                    setOnScreenCallBack(object : OnScreenCallBack {
+                        override fun onScreenInfo(data: ByteArray) {
+                            outputStream.let {
+                                handlerOutputStream(mainScope, it, data)
+                            }
+                        }
+
+                        override fun onCutScreen(bitmap: Bitmap) {}
+                    })
+                }?.run {
+                    start()
+                }
+            }
+        }
+        mainScope.launch(Dispatchers.IO) {
+            runCatching {
+                val socket = Socket("192.168.31.166", 6112)
+                val inputStream = BufferedInputStream(socket.getInputStream())
+                val outputStream = BufferedOutputStream(socket.getOutputStream())
+                val options = Options()
+                val device = Device(options)
+                val controller = Controller(device, null, options.clipboardAutosync, options.powerOn)
+                handlerInputStream(this, inputStream) {
+                    val model = MotionEventModel.toMotionEventModel(it)
+                    Log.e("TAG", "6112: ${model}")
+                    controller.injectTouch(model.action, 0, Position(model.x.toInt(), model.y.toInt(), 1080, 2160), model.pressure, model.buttonState)
+                }
             }
         }
     }
 
-
-    /**
-     * 开始录屏
-     */
-    private fun startRecording() {
-        encoder.apply {
-            setVideoBit(BIT)
-            setVideoFPS(FPS)
-            setOnScreenCallBack(object : OnScreenCallBack {
-                override fun onScreenInfo(data: ByteArray) {
-                    outputStream?.let {
-                        handlerOutputStream(mainScope, it, data)
-                    }
-                }
-
-                override fun onCutScreen(bitmap: Bitmap) {}
-            })
-        }.start()
-    }
-
     override fun onDestroy() {
         mainScope.cancel()
-        encoder.stopScreen() //关闭截屏
+        encoder?.stopScreen() //关闭截屏
         super.onDestroy()
     }
-
-
-//        val mAccessibilityManager = getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-//        val accessibilityServices = mAccessibilityManager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_GENERIC)
-//        Log.e("TAG", "accessibilityServices:${accessibilityServices.map { it.id }} ")
 }
