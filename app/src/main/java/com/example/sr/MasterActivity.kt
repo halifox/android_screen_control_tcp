@@ -48,7 +48,7 @@ class MasterActivity : AppCompatActivity() {
                 val socket = serverSocket.accept()
                 val inputStream = BufferedInputStream(socket.getInputStream())
                 val outputStream = BufferedOutputStream(socket.getOutputStream())
-                handlerInputStream(mainScope, inputStream, onFrame)
+                handlerInputStream(this, inputStream, onFrame)
             }
         }
 

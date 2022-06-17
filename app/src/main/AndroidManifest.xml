@@ -27,8 +27,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".SlaveActivity" />
-        <activity android:name=".MasterActivity" />
+        <activity
+            android:name=".SlaveActivity"
+            android:exported="true" />
+        <activity
+            android:name=".MasterActivity"
+            android:exported="true" />
 
         <service
             android:name=".GestureAccessibilityService"

@@ -3,6 +3,7 @@ package com.example.sr
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
+import android.util.Log
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -26,45 +27,34 @@ class GestureAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         var strokeBuilder = GestureDescription.Builder()
-        var path = Path()
-        dispatchGesture(strokeBuilder.build(), null, null)
+        val path = Path()
         mainScope.launch(Dispatchers.IO) {
             runCatching {
-                val socket = Socket("192.168.28.7", 6112)
+                val socket = Socket("192.168.31.166", 6112)
                 val inputStream = BufferedInputStream(socket.getInputStream())
                 val outputStream = BufferedOutputStream(socket.getOutputStream())
-                handlerInputStream(mainScope, inputStream) {
-
-                }
-//                isRunning = true
-//                while (isRunning) {
-//                    val readCount = inputStream.available()
-//                    if (readCount < 4) {
-//                        delay(10)
-//                        continue
-//                    }
-//                    val headerData = ByteArray(4)
-//                    var ret = 0
-//                    do {
-//                        ret += inputStream.read(headerData, ret, 4 - ret)
-//                    } while (ret < 4)
-//                    paseTeacherMessage(inputStream, headerData) { data: ByteArray ->
-//                        val model = MotionEventModel.to(data)
-//                        if (model.action == MotionEvent.ACTION_DOWN) {
-//                            path = Path()
+                handlerInputStream(this, inputStream) {
+                    val model = MotionEventModel.to(it)
+                    Log.d("TAG", "MotionEventModel:${model} ")
+//                    when (model.action) {
+//                        MotionEvent.ACTION_DOWN -> {
 //                            path.moveTo(model.x, model.y)
 //                            strokeBuilder = GestureDescription.Builder()
-//                        } else if (model.action == MotionEvent.ACTION_MOVE) {
-//                            path.lineTo(model.x, model.y)
-//                        } else if (model.action == MotionEvent.ACTION_UP) {
-//                            strokeBuilder.addStroke(GestureDescription.StrokeDescription(path, 0, 1000))
-//                            dispatchGesture(strokeBuilder.build(), null, null)
 //                        }
-//                        Log.e("TAG", "onFrame1: ${model}")
-//                        Unit
+//                        MotionEvent.ACTION_MOVE -> {
+//                            path.lineTo(model.x, model.y)
+//                            runCatching {
+//                                strokeBuilder.addStroke(GestureDescription.StrokeDescription(path, 0, 30))
+//                                dispatchGesture(strokeBuilder.build(), null, null)
+//                            }
+//                            path.reset()
+//                            path.moveTo(model.x, model.y)
+//                        }
+//                        MotionEvent.ACTION_UP -> {
+//
+//                        }
 //                    }
-//                }
-                inputStream.close()
+                }
             }
         }
     }

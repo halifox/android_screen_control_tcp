@@ -52,7 +52,7 @@ class SlaveActivity : AppCompatActivity() {
     private fun startPush() {
         mainScope.launch(Dispatchers.IO) {
             runCatching {
-                val socket = Socket("192.168.28.7", 6111)
+                val socket = Socket("192.168.31.166", 6111)
                 val inputStream = BufferedInputStream(socket.getInputStream())
                 outputStream = BufferedOutputStream(socket.getOutputStream())
             }
@@ -69,7 +69,9 @@ class SlaveActivity : AppCompatActivity() {
             setVideoFPS(FPS)
             setOnScreenCallBack(object : OnScreenCallBack {
                 override fun onScreenInfo(data: ByteArray) {
-                    handlerOutputStream(mainScope, outputStream!!, data)
+                    outputStream?.let {
+                        handlerOutputStream(mainScope, it, data)
+                    }
                 }
 
                 override fun onCutScreen(bitmap: Bitmap) {}
